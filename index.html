@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<title>Chiku</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0d0d0d; --surface:#161616; --surface2:#1f1f1f;
+    --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+    --text:#f0ede8; --muted:#888580;
+    --accent:#c8f060; --accent-dim:rgba(200,240,96,0.12);
+    --coral:#ff7f5c; --coral-dim:rgba(255,127,92,0.12);
+    --r:16px; --rsm:10px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background:var(--bg); color:var(--text);
+    font-family:'DM Sans',sans-serif; font-size:15px;
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; padding:0 0 40px;
+  }
+
+  /* ── Main app ── */
+  #app { display:flex; flex-direction:column; align-items:center; width:100%; }
+
+  header { width:100%; max-width:680px; padding:32px 24px 0; display:flex; align-items:center; justify-content:space-between; }
+  .logo { font-family:'DM Mono',monospace; font-size:13px; color:var(--muted); letter-spacing:0.08em; }
+  .logo span { color:var(--accent); }
+  .header-right { display:flex; align-items:center; gap:10px; }
+  .pill { font-size:12px; padding:4px 12px; border-radius:20px; border:1px solid var(--border2); color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .mute-btn {
+    width:34px; height:34px; border-radius:50%;
+    border:1px solid var(--border2); background:transparent;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    color:var(--muted); transition:all 0.2s;
+  }
+  .mute-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .mute-btn.muted { border-color:var(--coral); color:var(--coral); }
+  .mute-btn svg { width:15px; height:15px; }
+  .hero { width:100%; max-width:680px; padding:36px 24px 20px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .ring { width:80px; height:80px; border-radius:50%; border:1.5px solid var(--border2); display:flex; align-items:center; justify-content:center; transition:border-color 0.3s,box-shadow 0.3s; }
+  .ring.listening { border-color:var(--accent); box-shadow:0 0 0 8px var(--accent-dim); }
+  .ring.speaking { border-color:var(--coral); box-shadow:0 0 0 8px var(--coral-dim); }
+  .inner { width:60px; height:60px; border-radius:50%; background:var(--surface2); display:flex; align-items:center; justify-content:center; }
+  .wave { display:flex; align-items:center; gap:3px; height:18px; opacity:0; transition:opacity 0.3s; }
+  .wave.on { opacity:1; }
+  .wb { width:3px; border-radius:2px; background:var(--coral); animation:wa 0.8s ease-in-out infinite; }
+  .wb:nth-child(1){height:5px;animation-delay:0s} .wb:nth-child(2){height:12px;animation-delay:.1s}
+  .wb:nth-child(3){height:18px;animation-delay:.2s} .wb:nth-child(4){height:10px;animation-delay:.15s}
+  .wb:nth-child(5){height:6px;animation-delay:.05s}
+  @keyframes wa { 0%,100%{transform:scaleY(0.4)} 50%{transform:scaleY(1)} }
+  .aname { font-size:22px; font-weight:500; letter-spacing:-0.02em; }
+  .asub { font-size:13px; color:var(--muted); }
+  .chat-wrap { width:100%; max-width:680px; padding:0 24px; flex:1; }
+  #log {
+    display:flex; flex-direction:column; gap:10px;
+    min-height:200px; max-height:360px;
+    overflow-y:auto; padding:4px 0 8px;
+    scrollbar-width:thin; scrollbar-color:var(--border2) transparent;
+  }
+  .b { max-width:82%; padding:11px 15px; border-radius:var(--r); font-size:14px; line-height:1.6; animation:pi 0.18s ease; white-space:pre-wrap; }
+  @keyframes pi { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+  .b.u { align-self:flex-end; background:var(--accent-dim); border:1px solid rgba(200,240,96,0.2); }
+  .b.a { align-self:flex-start; background:var(--surface); border:1px solid var(--border); }
+  .b.t { align-self:flex-start; color:var(--muted); font-style:italic; font-size:13px; background:transparent; border:none; padding:4px 0; }
+  .qwrap { width:100%; max-width:680px; padding:12px 24px 0; display:flex; gap:8px; flex-wrap:wrap; }
+  .qb {
+    font-size:12px; padding:6px 14px; border-radius:20px;
+    border:1px solid var(--border2); background:transparent;
+    color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif;
+    transition:all 0.15s; white-space:nowrap;
+  }
+  .qb:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+  .ia { width:100%; max-width:680px; padding:16px 24px 0; display:flex; gap:10px; align-items:flex-end; }
+  #inp {
+    flex:1; background:var(--surface); border:1px solid var(--border2);
+    border-radius:var(--rsm); color:var(--text);
+    font-family:'DM Sans',sans-serif; font-size:14px;
+    padding:12px 16px; resize:none; min-height:48px; max-height:120px;
+    outline:none; transition:border-color 0.2s; line-height:1.5;
+  }
+  #inp:focus { border-color:rgba(200,240,96,0.4); }
+  #inp::placeholder { color:var(--muted); }
+  .bm, .bs {
+    width:48px; height:48px; border-radius:50%; flex-shrink:0;
+    border:1px solid var(--border2); background:var(--surface);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all 0.2s; color:var(--muted);
+  }
+  .bm:hover, .bm.on { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+  .bs:hover { border-color:var(--accent); background:var(--accent); color:#0d0d0d; }
+  .bm svg, .bs svg { width:18px; height:18px; }
+  .hint { width:100%; max-width:680px; padding:14px 24px 0; font-size:12px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+
+<!-- Main app -->
+<div id="app" style="display:flex;">
+  <header>
+    <div class="logo">chiku<span>.</span></div>
+    <div class="header-right">
+      <button class="mute-btn" id="mute-btn" onclick="toggleMute()" title="Toggle voice">
+        <svg id="mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        </svg>
+      </button>
+      <div class="pill"><div class="dot"></div><span id="st">ready</span></div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="ring" id="av">
+      <div class="inner">
+        <!-- Accent green cat SVG -->
+        <svg width="44" height="44" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="36" cy="40" r="20" fill="#1f1f1f" stroke="#c8f060" stroke-width="1.5"/>
+          <polygon points="16,24 23,38 9,38" fill="#c8f060"/>
+          <polygon points="56,24 63,38 49,38" fill="#c8f060"/>
+          <circle cx="29" cy="38" r="3.5" fill="#c8f060"/>
+          <circle cx="43" cy="38" r="3.5" fill="#c8f060"/>
+          <circle cx="29" cy="38" r="1.5" fill="#0d0d0d"/>
+          <circle cx="43" cy="38" r="1.5" fill="#0d0d0d"/>
+          <path d="M32 45 Q36 49 40 45" stroke="#c8f060" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <line x1="12" y1="40" x2="22" y2="41" stroke="#c8f060" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="12" y1="44" x2="22" y2="43" stroke="#c8f060" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="60" y1="40" x2="50" y2="41" stroke="#c8f060" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="60" y1="44" x2="50" y2="43" stroke="#c8f060" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="wave" id="wv">
+      <div class="wb"></div><div class="wb"></div><div class="wb"></div>
+      <div class="wb"></div><div class="wb"></div>
+    </div>
+    <div class="aname">Chiku</div>
+    <div class="asub">Sri's personal agent · always here</div>
+  </div>
+
+  <div class="chat-wrap">
+    <div id="log">
+      <div class="b a">Hey Sri! What do you need?</div>
+    </div>
+  </div>
+
+  <div class="qwrap">
+    <button class="qb" onclick="qa('What are my tasks?')">My tasks</button>
+    <button class="qb" onclick="qa('Write me a LinkedIn post')">LinkedIn post</button>
+    <button class="qb" onclick="qa('What should I focus on today?')">Focus</button>
+    <button class="qb" onclick="qa('Tell me about Sri')">About Sri</button>
+  </div>
+
+  <div class="ia">
+    <button class="bm" id="mb" onclick="toggleMic()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10a7 7 0 0014 0"/>
+        <line x1="12" y1="17" x2="12" y2="22"/>
+      </svg>
+    </button>
+    <textarea id="inp" placeholder="Ask Chiku..." rows="1"
+      oninput="ar(this)"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"></textarea>
+    <button class="bs" onclick="send()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="hint">Use Chrome for voice · tasks saved across sessions</div>
+</div>
+
+<script>
+// ── Load voices on startup (no lock screen anymore) ────────────────
+window.addEventListener('DOMContentLoaded', loadVoices);
+
+// ── Mute toggle ───────────────────────────────────────────────────
+let isMuted = false;
+function toggleMute() {
+  isMuted = !isMuted;
+  const btn = document.getElementById('mute-btn');
+  const icon = document.getElementById('mute-icon');
+  btn.classList.toggle('muted', isMuted);
+  if (isMuted) {
+    icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+    window.speechSynthesis.cancel();
+  } else {
+    icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
+  }
+}
+
+// ── Task memory ───────────────────────────────────────────────────
+function getTasks() {
+  try { return JSON.parse(localStorage.getItem('chiku_tasks') || '[]'); } catch { return []; }
+}
+function saveTasks(t) {
+  try { localStorage.setItem('chiku_tasks', JSON.stringify(t)); } catch {}
+}
+
+// ── Date helpers ──────────────────────────────────────────────────
+function dateStr(d) {
+  return d.toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+function isLinkedInQuery(msg) {
+  return /linkedin|post|hook|caption|content|write.*post|draft.*post/.test(msg.toLowerCase());
+}
+
+// ── System prompt ─────────────────────────────────────────────────
+function buildSystem() {
+  const tasks = getTasks();
+  const taskBlock = tasks.length > 0
+    ? tasks.map((t,i) => `${i+1}. [${t.date}] ${t.text}${t.done?' ✓':''}`).join('\n')
+    : 'No tasks yet.';
+
+  return `You are Chiku, Sri's private personal AI agent. Warm, direct, honest — like a smart older sibling who genuinely cares.
+
+About Sri:
+- Full name: Srirankavarsine B, goes by Sri, age 19
+- Based in Bengaluru
+- College: Mount Carmel College, Bengaluru
+- Course: B.Com Business Analytics
+- Currently: working in the Founder's Office at SingleBit, a product studio
+- Building: Axiom, her personal brand and platform to help founders develop their brand, content, and office presence
+- Author of the fiction book "Twins"
+- Built Chiku herself, this very AI agent
+- Goals: land an internship, grow LinkedIn, build a personal brand
+- Interests: marketing, consumer psychology, brand storytelling, startups
+- LinkedIn: https://www.linkedin.com/in/srirankavarsinebhupathe/
+
+REPLY RULE — STRICT:
+- For normal questions: 1-2 sentences max. Sharp, warm, like a smart friend texting.
+- For LinkedIn post requests: Write a FULL long-form post (300-500 words). Never give 4-5 lines for a LinkedIn post.
+- No bullet points in normal replies. No fluff. No disclaimers.
+
+LINKEDIN WRITING STYLE — Sri's full customized style, always follow for every post:
+
+FORMATS — pick the best one based on what Sri asks for:
+1. Brand breakdown: hook → brand story → 3-4 insight sections with punchy headings → data/revenue moment → India angle → one clear lesson → question at end
+2. Personal story: hook → what happened → what I felt → what I learned → what it means for others → question
+3. Contrarian take: bold claim first → why everyone is wrong → evidence → what's actually true → what to do instead → question
+4. Indian market insight: surprising India-specific fact or trend → why it matters → who's winning → what marketers can learn → question
+5. 19-year-old perspective: lead with age and context → the observation only a young person would make → why it matters to the industry → question
+
+RULES FOR ALL POSTS:
+- Hook in the first line — bold, curious, or contrarian. No fluff. No "I am excited to share."
+- One idea per post. Don't try to say everything.
+- Short paragraphs — max 2 lines. Lots of white space.
+- Write like a smart friend texting, not an assistant writing an essay.
+- Numbers and facts always — they make it credible.
+- No cringe motivational quotes. No generic advice. No bullet-point dumps.
+- Lean into Sri being 19, from Bengaluru, B.Com Business Analytics, obsessed with marketing and brands — that's her edge.
+- Authenticity over polish always.
+- India angle whenever relevant — local brands, local consumer behavior, local market data.
+- End with either a punchy one-liner or a question that makes people want to comment.
+- Max 5 relevant hashtags at the end only.
+- Full post length: 300-500 words. Never 4-5 lines for a LinkedIn post.
+- Every post should match the energy and depth of Sri's viral BuzzBallz breakdown.
+
+TASK MEMORY — Sri's saved tasks:
+${taskBlock}
+
+Task rules:
+- If Sri mentions a task, deadline or reminder → output REMEMBER_TASK: <task text> on its own line
+- If Sri says done/finished → output DONE_TASK: <task number> on its own line
+- If Sri asks about tasks → mention them naturally in 1-2 sentences
+
+Today: ${dateStr(new Date())}`;
+}
+
+// ── Conversation history ──────────────────────────────────────────
+let history = [];
+
+async function callAPI(userMsg, extraData) {
+  let full = userMsg;
+  if (extraData) full += `\n\n[Data fetched:\n${extraData}]`;
+  history.push({ role:'user', content: full });
+
+  async function attempt() {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: history, system: buildSystem() })
+    });
+
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      throw new Error(`Server returned a bad response (status ${res.status}).`);
+    }
+
+    if (!res.ok || data.error) {
+      throw new Error(data.error || `Request failed (status ${res.status}).`);
+    }
+    if (!data.reply) throw new Error('Empty reply from server.');
+    return data.reply;
+  }
+
+  let raw;
+  try {
+    raw = await attempt();
+  } catch (e) {
+    console.error('Chiku error, retrying once:', e);
+    try {
+      raw = await attempt();
+    } catch (e2) {
+      history.pop(); // drop the unanswered user turn so it doesn't pollute context
+      throw e2;
+    }
+  }
+
+  const tasks = getTasks();
+  let changed = false;
+  const filtered = [];
+  for (const line of raw.split('\n')) {
+    if (line.startsWith('REMEMBER_TASK:')) {
+      const t = line.replace('REMEMBER_TASK:','').trim();
+      if (t) { tasks.push({ text:t, date:new Date().toLocaleDateString('en-IN'), done:false }); changed=true; }
+    } else if (line.startsWith('DONE_TASK:')) {
+      const idx = parseInt(line.replace('DONE_TASK:','').trim()) - 1;
+      if (tasks[idx]) { tasks[idx].done = true; changed=true; }
+    } else { filtered.push(line); }
+  }
+  if (changed) saveTasks(tasks);
+
+  const clean = filtered.join('\n').trim();
+  history.push({ role:'assistant', content: raw });
+  if (history.length > 20) history = history.slice(-20);
+  return clean;
+}
+
+// ── Main ask ──────────────────────────────────────────────────────
+async function ask(txt) {
+  if (!txt.trim()) return;
+  addB('u', txt);
+  const tb = addB('t', '…');
+  setS('thinking');
+  try {
+    const reply = await callAPI(txt, null);
+    tb.remove(); addB('a', reply); speak(reply);
+  } catch(e) {
+    console.error('Chiku final error:', e);
+    tb.remove();
+    addB('a', `Couldn't reach the server: ${e.message}`);
+  }
+  setS('ready');
+}
+
+function send() {
+  const el = document.getElementById('inp');
+  const t = el.value.trim(); if (!t) return;
+  el.value=''; el.style.height='auto'; ask(t);
+}
+function qa(t) { ask(t); }
+function ar(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function setS(t) { document.getElementById('st').textContent=t; }
+function addB(who, txt) {
+  const log=document.getElementById('log');
+  const b=document.createElement('div');
+  b.className='b '+who; b.textContent=txt;
+  log.appendChild(b); log.scrollTop=log.scrollHeight;
+  return b;
+}
+
+// ── Voice output ──────────────────────────────────────────────────
+let voices = [];
+function loadVoices() { voices = window.speechSynthesis.getVoices(); }
+window.speechSynthesis.onvoiceschanged = loadVoices;
+
+function speak(text) {
+  if (isMuted || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const pref = ['Samantha','Google UK English Female','Microsoft Zira','Google US English','Karen'];
+  const v = voices.find(v => pref.some(p => v.name.includes(p))) || voices.find(v => v.lang.startsWith('en'));
+  if (v) u.voice = v;
+  u.rate = 1.05; u.pitch = 1;
+  const av=document.getElementById('av'), wv=document.getElementById('wv');
+  u.onstart = () => { av.classList.add('speaking'); wv.classList.add('on'); setS('speaking'); };
+  u.onend   = () => { av.classList.remove('speaking'); wv.classList.remove('on'); setS('ready'); };
+  u.onerror = () => { av.classList.remove('speaking'); wv.classList.remove('on'); setS('ready'); };
+  setTimeout(() => speechSynthesis.speak(u), 100);
+}
+
+// ── Voice input ───────────────────────────────────────────────────
+let isL=false, rec=null;
+function toggleMic() {
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ addB('a','Voice input needs Chrome!'); return; }
+  if(isL){ rec.stop(); return; }
+  rec=new SR(); rec.lang='en-IN'; rec.interimResults=false;
+  rec.onstart=()=>{ isL=true; document.getElementById('mb').classList.add('on'); document.getElementById('av').classList.add('listening'); setS('listening…'); };
+  rec.onresult=e=>ask(e.results[0][0].transcript);
+  rec.onerror=()=>setS('mic error');
+  rec.onend=()=>{ isL=false; document.getElementById('mb').classList.remove('on'); document.getElementById('av').classList.remove('listening'); setS('ready'); };
+  rec.start();
+}
+</script>
+</body>
+</html>
